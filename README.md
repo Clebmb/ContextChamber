@@ -450,7 +450,7 @@ bun install
 
 Then restart the dev server, or rebuild.
 
-**The settings chip.** The gear at the far right of the header reports the version and has **CHECK FOR UPDATES**, which reads the latest release (or tag) of `Clebmb/ContextChamber` from GitHub. When there is something newer it offers **INSTALL**, which asks the local development server to run `git pull --ff-only` in the folder it is serving.
+**The settings chip.** The gear at the far right of the header reports the version and has **CHECK FOR UPDATES**, which reads the latest release (or tag) of `Clebmb/ContextChamber` from GitHub. It also asks the local server how far this checkout is behind the branch it tracks, because a repository gains commits for weeks without anyone cutting a release — in that case the panel says `3 COMMITS BEHIND origin/main` instead of pretending everything is current. Either way it offers **INSTALL**, which asks the local development server to run `git pull --ff-only` in the folder it is serving.
 
 That install path refuses, with a message, when the folder is not a git checkout, when there is no ContextChamber remote, when the tree has uncommitted changes, when the pull would not be a fast-forward, or when the request does not come from this machine. It never restarts a server and never installs packages: if dependencies changed, it tells you to run the installer and restart.
 

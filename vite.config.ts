@@ -60,6 +60,55 @@ function updater(): Plugin {
       root = config.root;
     },
     configureServer(server) {
+      // The read half: how far this checkout is from the branch it tracks, in
+      // commits. A repository moves without anyone cutting a release, and the
+      // panel should be able to say so.
+      server.middlewares.use('/__update/status', (req, res) => {
+        const send = (status: number, body: unknown): void => {
+          res.statusCode = status;
+          res.setHeader('content-type', 'application/json');
+          res.setHeader('cache-control', 'no-store');
+          res.end(JSON.stringify(body));
+        };
+
+        if (req.method !== 'GET') return send(405, { kind: 'none' });
+        if (req.headers['x-contextchamber'] !== 'update') return send(400, { kind: 'none' });
+        if (!isLoopback(req.headers.host, req.headers.origin as string | undefined)) {
+          return send(403, { kind: 'none' });
+        }
+
+        void (async () => {
+          const inside = await git(root, ['rev-parse', '--is-inside-work-tree']);
+          if (!inside.ok || inside.out.trim() !== 'true') return send(200, { kind: 'none' });
+
+          const remotes = await git(root, ['remote', '-v']);
+          if (!remotes.ok || !/contextchamber/i.test(remotes.out)) return send(200, { kind: 'none' });
+
+          const branch = await git(root, ['rev-parse', '--abbrev-ref', 'HEAD']);
+          const upstream = await git(root, ['rev-parse', '--abbrev-ref', '--symbolic-full-name', '@{u}']);
+          if (!upstream.ok) return send(200, { kind: 'none' });
+
+          // Fetch first: "behind" means behind what exists now, not what was
+          // true when this checkout was last touched.
+          const fetched = await git(root, ['fetch', '--prune']);
+          if (!fetched.ok) {
+            return send(200, { kind: 'none', reason: 'FETCH FAILED', log: lines(fetched.out) });
+          }
+
+          const behind = await git(root, ['rev-list', '--count', 'HEAD..@{u}']);
+          const ahead = await git(root, ['rev-list', '--count', '@{u}..HEAD']);
+          const dirty = await git(root, ['status', '--porcelain']);
+          return send(200, {
+            kind: 'ok',
+            branch: branch.out.trim() || 'main',
+            upstream: upstream.out.trim(),
+            behind: Number.parseInt(behind.out.trim(), 10) || 0,
+            ahead: Number.parseInt(ahead.out.trim(), 10) || 0,
+            dirty: dirty.ok ? dirty.out.length > 0 : true,
+          });
+        })().catch(() => send(200, { kind: 'none' }));
+      });
+
       server.middlewares.use('/__update/apply', (req, res) => {
         const send = (status: number, body: unknown): void => {
           res.statusCode = status;
@@ -75,6 +124,7 @@ function updater(): Plugin {
         if (!isLoopback(req.headers.host, req.headers.origin as string | undefined)) {
           return send(403, { kind: 'blocked', message: 'LOOPBACK ONLY', log: [] });
         }
+
 
         void (async () => {
           const inside = await git(root, ['rev-parse', '--is-inside-work-tree']);

@@ -13,7 +13,15 @@ import { useState } from 'react';
 import { intToCss, type UiColors } from '../kit';
 import { box, type ShellLayout } from '../app/layout';
 import { REPO, REPO_URL, VERSION } from '../app/version';
-import { applyUpdate, checkForUpdates, type ApplyResult, type UpdateCheck } from '../app/update';
+import {
+  applyUpdate,
+  behindMessage,
+  checkCheckout,
+  checkForUpdates,
+  type ApplyResult,
+  type CheckoutState,
+  type UpdateCheck,
+} from '../app/update';
 import { typeStyle } from './type';
 
 /** Three sliders in a 13×11 box: a settings mark that needs no font glyph. */
@@ -47,15 +55,20 @@ export function SettingsButton({
 }) {
   const [checking, setChecking] = useState(false);
   const [check, setCheck] = useState<UpdateCheck | null>(null);
+  const [checkout, setCheckout] = useState<CheckoutState | null>(null);
   const [applying, setApplying] = useState(false);
   const [result, setResult] = useState<ApplyResult | null>(null);
 
+  // Both halves at once: what GitHub publishes, and what this checkout is
+  // missing. A repo can move for weeks without a release, and the panel should
+  // know that rather than insisting it is up to date.
   const runCheck = async (): Promise<void> => {
     if (checking) return;
     setChecking(true);
     setResult(null);
-    const answer = await checkForUpdates();
-    setCheck(answer);
+    const [release, local] = await Promise.all([checkForUpdates(), checkCheckout()]);
+    setCheck(release);
+    setCheckout(local);
     setChecking(false);
   };
 
@@ -67,8 +80,11 @@ export function SettingsButton({
     setApplying(false);
   };
 
+  const behind = checkout?.behind ?? 0;
+  const canInstall = behind > 0 || check?.kind === 'available';
+  const note = behind > 0 && checkout ? behindMessage(checkout) : (check?.message ?? '');
   const tone =
-    check?.kind === 'available'
+    behind > 0 || check?.kind === 'available'
       ? intToCss(colors.ward)
       : check?.kind === 'missing' || check?.kind === 'unreachable'
         ? intToCss(colors.ooze)
@@ -114,13 +130,13 @@ export function SettingsButton({
             <span>{checking ? 'CHECKING …' : 'CHECK FOR UPDATES'}</span>
           </button>
 
-          {check ? (
+          {check || checkout ? (
             <div className="updateNote" style={{ color: tone }}>
-              {check.message}
+              {note}
             </div>
           ) : null}
 
-          {check?.kind === 'available' ? (
+          {canInstall ? (
             <button
               type="button"
               className="menuRow"
@@ -128,7 +144,13 @@ export function SettingsButton({
               disabled={applying}
               title="Pull the newest commit into this folder, if this is a checkout"
             >
-              <span>{applying ? 'INSTALLING …' : `INSTALL v${check.version}`}</span>
+              <span>
+                {applying
+                  ? 'INSTALLING …'
+                  : behind > 0
+                    ? `INSTALL ${behind} COMMIT${behind === 1 ? '' : 'S'}`
+                    : `INSTALL v${check?.version}`}
+              </span>
             </button>
           ) : null}
 

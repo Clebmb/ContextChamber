@@ -138,8 +138,60 @@ export async function checkForUpdates(
   };
 }
 
-/** Where the local server answers an install request. Absent in a static build. */
+/** Where the local server answers a status or install request. Absent in a static build. */
+export const STATUS_ENDPOINT = '/__update/status';
 export const APPLY_ENDPOINT = '/__update/apply';
+
+export interface CheckoutState {
+  /** How many commits this checkout is behind the branch it tracks. */
+  behind: number;
+  ahead: number;
+  branch: string;
+  upstream: string;
+  dirty: boolean;
+}
+
+/** One line for a checkout that is behind, without inventing a version. */
+export function behindMessage(state: CheckoutState): string {
+  const count = Math.max(0, Math.floor(state.behind));
+  const plural = count === 1 ? 'COMMIT' : 'COMMITS';
+  return `${count} ${plural} BEHIND ${state.upstream || `origin/${state.branch}`}`;
+}
+
+/**
+ * Ask the local server how this checkout stands against its upstream. Null means
+ * there is nobody to ask — a static build, a folder with no git, or no upstream.
+ * A repository moves without cutting a release, so this is the honest answer to
+ * "is there something to install" most of the time.
+ */
+export async function checkCheckout(fetcher: typeof fetch = fetch): Promise<CheckoutState | null> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 8000);
+  try {
+    const response = await fetcher(STATUS_ENDPOINT, {
+      headers: { 'x-contextchamber': 'update' },
+      cache: 'no-store',
+      signal: controller.signal,
+    });
+    if (!response.ok) return null;
+    const body = (await response.json().catch(() => null)) as
+      | { kind?: string; behind?: unknown; ahead?: unknown; branch?: unknown; upstream?: unknown; dirty?: unknown }
+      | null;
+    if (!body || body.kind !== 'ok') return null;
+    const number = (value: unknown): number => (typeof value === 'number' && Number.isFinite(value) ? value : 0);
+    return {
+      behind: number(body.behind),
+      ahead: number(body.ahead),
+      branch: typeof body.branch === 'string' && body.branch.length > 0 ? body.branch : 'main',
+      upstream: typeof body.upstream === 'string' ? body.upstream : '',
+      dirty: body.dirty === true,
+    };
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
 
 export async function applyUpdate(fetcher: typeof fetch = fetch): Promise<ApplyResult> {
   let response: Response;
