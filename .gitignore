@@ -1,0 +1,19 @@
+# Installed dependencies and build output: produced by `bun install` / `build.bat`.
+node_modules/
+dist/
+
+# Local tooling state, never part of the app.
+.freebuff/
+.cloud-attachments/
+
+# Secrets and local env files, if you make any.
+.env
+.env.*
+!.env.example
+
+# Editor and OS noise.
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store
+*.log

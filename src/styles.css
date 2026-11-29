@@ -1,0 +1,528 @@
+/*
+ * The only stylesheet. Geometry lives in `app/layout.ts` and arrives as inline
+ * px, so this file is fonts, the reset, and the three behaviours CSS is still
+ * better at than JS: scroll containment, text selection, and pointer affordance.
+ */
+
+@font-face {
+  font-family: Silkscreen;
+  src: url('/fonts/silkscreen.ttf') format('truetype');
+  font-display: block;
+}
+@font-face {
+  font-family: Alagard;
+  src: url('/fonts/alagard.ttf') format('truetype');
+  font-display: block;
+}
+@font-face {
+  font-family: Unbalanced;
+  src: url('/fonts/chonkysmol.ttf') format('truetype');
+  font-display: block;
+}
+@font-face {
+  font-family: Maze;
+  src: url('/fonts/maze.ttf') format('truetype');
+  font-display: block;
+}
+@font-face {
+  font-family: Daydream;
+  src: url('/fonts/daydream.otf') format('opentype');
+  font-display: block;
+}
+/* Sangoku4 by Caveras — CC BY-NC-SA 3.0. Licence and readme ship beside it. */
+@font-face {
+  font-family: Sangoku4;
+  src:
+    url('/fonts/sangoku4/Sangoku4.woff') format('woff'),
+    url('/fonts/sangoku4/Sangoku4.ttf') format('truetype');
+  font-display: block;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  overflow: hidden;
+  background: var(--cc-ink, #0a0a0f);
+  color: var(--cc-text-primary, #d9d3c3);
+  font-family: Silkscreen, monospace;
+}
+
+/* The stage is authored in design px and scaled by `viewport.cssScale`. */
+.stage {
+  position: fixed;
+  transform-origin: top left;
+}
+
+.stage canvas {
+  display: block;
+  image-rendering: pixelated;
+}
+
+/* A positioned text run: every coordinate is a design px from layout.ts. */
+.ink {
+  position: absolute;
+  white-space: pre;
+}
+
+/* A label over a painted panel: same as .ink, but it lets clicks through to the
+   button underneath. Never used where text should be selectable. */
+.label {
+  position: absolute;
+  white-space: pre;
+  pointer-events: none;
+}
+
+/* A control is transparent over its painted well or panel. */
+.press {
+  position: absolute;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.press:focus-visible {
+  outline: 1px solid var(--cc-ward, #9d84c9);
+  outline-offset: 1px;
+}
+
+.press:disabled {
+  cursor: default;
+}
+
+/* The transcript is the only scroller, and it keeps its scrollbar out of the panel. */
+.scroller {
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-width: none;
+  overscroll-behavior: contain;
+}
+
+.scroller::-webkit-scrollbar {
+  display: none;
+}
+
+/* The endpoint's model list: every model it offers, not the four that fit. */
+.modelList {
+  position: absolute;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+
+.modelList::-webkit-scrollbar {
+  display: block;
+  width: 5px;
+}
+
+.modelList::-webkit-scrollbar-thumb {
+  background: var(--cc-text-dim, #828a9b);
+}
+
+.modelList::-webkit-scrollbar-track,
+.modelList::-webkit-scrollbar-button {
+  background: transparent;
+  display: none;
+}
+
+.modelRow {
+  display: block;
+  width: 100%;
+  height: 17px;
+  margin: 0 0 1px;
+  padding: 0 6px;
+  border: 0;
+  background: transparent;
+  font-family: Silkscreen, monospace;
+  font-size: 8px;
+  line-height: 17px;
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+
+.modelRow:hover {
+  background: rgba(157, 132, 201, 0.22);
+}
+
+/* Twelve creed names in one menu: a hair tighter than a model list so the
+   whole set is visible at once, with no scrollbar to hunt through. */
+.modelRow.creedRow {
+  height: 16px;
+  line-height: 16px;
+  margin: 0;
+}
+
+.modelRow.isPicked {
+  box-shadow: inset 2px 0 0 var(--cc-ward, #9d84c9);
+}
+
+.modelEmpty {
+  padding: 2px 6px;
+  font-family: Silkscreen, monospace;
+  font-size: 8px;
+  line-height: 17px;
+}
+
+/* A text field sits transparently inside a painted well. */
+.field {
+  position: absolute;
+  margin: 0;
+  padding: 0 6px;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--cc-text-primary, #d9d3c3);
+  font-family: Silkscreen, monospace;
+  caret-color: var(--cc-ooze, #7ec850);
+}
+
+.field::selection {
+  background: var(--cc-ooze-dim, #5f8f3e);
+  color: var(--cc-text-primary, #d9d3c3);
+}
+
+.field::placeholder {
+  color: var(--cc-text-dim, #828a9b);
+  opacity: 1;
+}
+
+.field:disabled {
+  cursor: default;
+}
+
+/* A textarea in a well: same face, but it wraps and does not resize. */
+.field.multiline {
+  padding: 4px 6px;
+  line-height: 12px;
+  resize: none;
+  white-space: pre-wrap;
+}
+
+/* The palette symbol: three blocks of the live palette. */
+.swatch {
+  display: block;
+  width: 6px;
+  height: 10px;
+}
+
+/* A dropdown under the palette chip. Design px: the stage scales it. Above the
+   click-away shade, so the menu that is open is the one thing that stays lit. */
+.menu {
+  position: absolute;
+  right: 0;
+  top: 24px;
+  width: 156px;
+  padding: 3px 0 4px;
+  background: var(--cc-ink, #0a0a0f);
+  border: 1px solid var(--cc-stone, #3a3a4a);
+  z-index: 32;
+}
+
+.menuHead {
+  padding: 0 6px 3px;
+  color: var(--cc-text-dim, #828a9b);
+}
+
+.menuRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  height: 15px;
+  margin: 0;
+  padding: 0 6px;
+  border: 0;
+  background: none;
+  color: var(--cc-text-primary, #d9d3c3);
+  font-family: Silkscreen, monospace;
+  font-size: 8px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.menuRow:hover,
+.menuRow[aria-selected='true'] {
+  background: var(--cc-stone, #3a3a4a);
+}
+
+.menuSwatches {
+  display: flex;
+  gap: 1px;
+}
+
+.menuSwatches i {
+  display: block;
+  width: 6px;
+  height: 8px;
+}
+
+/* The roster menu: a name field with its SAVE beside it, then the kept rosters. */
+.presetMenu {
+  padding: 3px 0 4px;
+}
+
+.presetSave {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 0 6px 4px;
+}
+
+.presetRow {
+  display: flex;
+  align-items: center;
+}
+
+.presetLoad {
+  flex: 1;
+  min-width: 0;
+}
+
+.presetLoad span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.presetCount {
+  flex: none;
+  padding-left: 6px;
+}
+
+.presetDel {
+  flex: none;
+  width: 16px;
+  height: 15px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-family: Silkscreen, monospace;
+  font-size: 8px;
+  line-height: 15px;
+  text-align: center;
+  cursor: pointer;
+}
+
+.presetDel:hover {
+  background: var(--cc-danger, #a33);
+}
+
+.menuEmpty {
+  padding: 0 6px 2px;
+  color: var(--cc-text-dim, #828a9b);
+}
+
+/* Click-away, and a dim so the control that opened a menu is not the only thing
+   still at full brightness on a page that has gone quiet behind it. */
+.menuShade {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  background: rgba(6, 6, 10, 0.42);
+}
+
+/* The speaking model's live reasoning: a strip between the log and the composer,
+   scrolling itself as the words arrive. */
+.liveReason {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 4px 6px;
+  box-sizing: border-box;
+  border: 1px solid var(--cc-stone, #3a3a4a);
+  background: rgba(0, 0, 0, 0.32);
+  overflow: hidden;
+}
+
+.liveHead {
+  flex: none;
+  letter-spacing: 0.04em;
+}
+
+.liveText {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  white-space: pre-wrap;
+  scrollbar-width: none;
+  line-height: 9px;
+}
+
+.liveText::-webkit-scrollbar {
+  display: none;
+}
+
+/* The settings menu has to hold a sentence, not just a name. */
+.menu.updateMenu {
+  width: 204px;
+  padding-bottom: 2px;
+}
+
+.updateNote {
+  padding: 2px 6px 4px;
+  font-family: Silkscreen, monospace;
+  font-size: 8px;
+  line-height: 11px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.updateLog {
+  padding-left: 6px;
+  color: var(--cc-text-dim, #828a9b);
+  font-size: 7px;
+  line-height: 9px;
+  white-space: pre-wrap;
+}
+
+.updateFoot {
+  margin-top: 2px;
+  border-top: 1px solid var(--cc-stone, #3a3a4a);
+  padding-top: 2px;
+}
+
+/* A panel's fold handle: a chevron on the edge it folds toward. */
+.paneToggle {
+  position: absolute;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-family: Silkscreen, monospace;
+  font-size: 9px;
+  line-height: 1;
+  text-align: center;
+  cursor: pointer;
+}
+
+.paneToggle:hover {
+  color: var(--cc-ward, #9d84c9);
+}
+
+/* A turn's folded reasoning: one line until it is clicked. */
+.reasonToggle {
+  position: absolute;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+
+.reasonToggle:hover {
+  color: var(--cc-ward, #9d84c9);
+}
+
+/* A turn's delete x: quiet until the pointer is on the line it belongs to. */
+.turnDel {
+  position: absolute;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--cc-text-dim, #828a9b);
+  font-family: Silkscreen, monospace;
+  font-size: 10px;
+  text-align: center;
+  opacity: 0.35;
+  cursor: pointer;
+}
+
+.turnDel:hover {
+  opacity: 1;
+  color: var(--cc-danger, #a33);
+}
+
+/* A temperament dial: the painted track, plus a DOM fill that follows the drag. */
+.dial {
+  position: absolute;
+  touch-action: none;
+}
+
+.dialFill {
+  height: 100%;
+  pointer-events: none;
+}
+
+/* The modal's dim and its click blocker, in one element. Opaque on purpose:
+   a see-through curtain leaves the page's own header legible underneath the
+   modal's, and two headers on top of each other read as one broken one. */
+.curtain {
+  position: absolute;
+  inset: 0;
+  /* Above the chips and above every menu: a modal that a header button can sit
+     on top of is a modal with a button-shaped hole in it. */
+  z-index: 100;
+  background: var(--cc-ink, #0a0a0f);
+}
+
+/* ± on an instrument setting row. */
+.stepButton {
+  font-family: Silkscreen, monospace;
+  font-size: 9px;
+  line-height: 1;
+}
+
+.stepButton:hover {
+  background: var(--cc-stone, #3a3a4a);
+}
+
+/* The mode list is wider than the palette's, and each row carries a sentence. */
+.modeMenu {
+  left: auto;
+  right: 0;
+  width: 232px;
+  padding: 3px 0 4px;
+}
+
+.modeRow {
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 1px;
+  height: 25px;
+}
+
+.modeName {
+  display: block;
+}
+
+.modeHint {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 7px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* A small down-caret, drawn rather than typed: Silkscreen has no triangle. */
+.caret {
+  display: block;
+  width: 0;
+  height: 0;
+  border-top: 4px solid currentColor;
+  border-right: 3px solid transparent;
+  border-left: 3px solid transparent;
+  opacity: 0.7;
+}

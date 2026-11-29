@@ -1,0 +1,7 @@
+# Windows batch files must stay CRLF: cmd.exe can misread labels in LF-only
+# scripts. Everything else normalises to LF in the repository.
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+* text=auto
+*.png binary
