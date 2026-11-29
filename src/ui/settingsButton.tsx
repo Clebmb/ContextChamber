@@ -77,6 +77,9 @@ export function SettingsButton({
     setApplying(true);
     const answer = await applyUpdate();
     setResult(answer);
+    // The count that started this is now stale; ask the folder, not the memory
+    // of the folder, before offering an install again.
+    setCheckout(await checkCheckout());
     setApplying(false);
   };
 

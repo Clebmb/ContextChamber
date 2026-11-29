@@ -176,7 +176,16 @@ function updater(): Plugin {
           }
 
           const changed = await git(root, ['diff', '--name-only', `${before.out.trim()}..${after.out.trim()}`]);
-          const deps = changed.ok && /(^|\n)(package\.json|bun\.lockb?|package-lock\.json)/.test(changed.out);
+          const names = changed.ok ? changed.out.split(/\r?\n/).filter((name) => name.length > 0) : [];
+          // A lockfile is a dependency change. package.json is only one when a
+          // dependency section itself moved: bumping the version string is not
+          // a reason to tell somebody to install.
+          const lock = names.some((name) => /(bun\.lockb?|package-lock\.json|yarn\.lock|pnpm-lock\.yaml)$/.test(name));
+          let deps = lock;
+          if (!deps && names.includes('package.json')) {
+            const fields = await git(root, ['diff', `${before.out.trim()}..${after.out.trim()}`, '--', 'package.json']);
+            deps = fields.ok && /^[-+]\s*"(?:dev|peer|optional)?[Dd]ependencies"/m.test(fields.out);
+          }
           return send(200, {
             kind: 'done',
             message: deps
