@@ -6,7 +6,7 @@
  * else is worse than no updater.
  */
 
-export const VERSION = '0.9.0';
+export const VERSION = '0.9.1';
 
 /** The repository the updater asks about. */
 export const REPO = 'Clebmb/ContextChamber';
